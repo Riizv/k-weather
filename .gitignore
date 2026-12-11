@@ -1,0 +1,57 @@
+# === venv ===
+.venv/
+venv/
+env/
+ENV/
+
+# === Cache Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# === Cache ===
+.cache
+.cache.*
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+
+# === Coverage / test ===
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# === Packaging ===
+build/
+dist/
+*.egg-info/
+*.egg
+
+# === Secrets ===
+.env
+.env.*
+
+# === Log ===
+*.log
+logs/
+*.sqlite
+*.sqlite3
+*.db
+
+# === Jupyter ===
+.ipynb_checkpoints/
+
+# === IDE ===
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# === System ===
+.DS_Store
+Thumbs.db
+desktop.ini
