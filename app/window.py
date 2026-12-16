@@ -2,6 +2,8 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import threading
 
+from tkintermapview import TkinterMapView
+
 from app.data_fetcher import DataFetcher
 
 
@@ -9,13 +11,23 @@ class WeatherApp(tk.Tk):
 	def __init__(self):
 		super().__init__()
 		self.title("Pogoda – Open-Meteo")
-		self.geometry("440x520")
+		self.geometry("980x560")
 		self._build_ui()
 
 	def _build_ui(self):
+		# Główny kontener: lewa strona parametry + tabela, prawa mapa
+		main = ttk.Frame(self)
+		main.pack(fill="both", expand=True)
+
+		left = ttk.Frame(main)
+		left.pack(side="left", fill="both", expand=True, padx=(10, 5), pady=10)
+
+		right = ttk.Frame(main)
+		right.pack(side="right", fill="both", expand=True, padx=(5, 10), pady=10)
+
 		# Panel parametrów
-		params = ttk.LabelFrame(self, text="Parametry")
-		params.pack(fill="x", padx=10, pady=10)
+		params = ttk.LabelFrame(left, text="Parametry")
+		params.pack(fill="x")
 
 		ttk.Label(params, text="Szerokość (lat):").grid(row=0, column=0, sticky="w", padx=5, pady=2)
 		self.lat_entry = ttk.Entry(params, width=10)
@@ -36,8 +48,8 @@ class WeatherApp(tk.Tk):
 		self.fetch_button.grid(row=1, column=2, columnspan=2, pady=2)
 
 		# Tabela danych godzinowych
-		table_frame = ttk.Frame(self)
-		table_frame.pack(fill="both", expand=True, padx=10, pady=5)
+		table_frame = ttk.Frame(left)
+		table_frame.pack(fill="both", expand=True, pady=5)
 
 		columns = ("date", "temperature_2m")
 		self.tree = ttk.Treeview(table_frame, columns=columns, show="headings")
@@ -51,9 +63,26 @@ class WeatherApp(tk.Tk):
 		self.tree.pack(side="left", fill="both", expand=True)
 		scrollbar.pack(side="right", fill="y")
 
+		# Mapa OpenStreetMap – kliknięcie ustawia współrzędne w polach
+		self.map_widget = TkinterMapView(right, corner_radius=0)
+		self.map_widget.pack(fill="both", expand=True)
+		self.map_widget.set_position(50.0614, 19.9366)
+		self.map_widget.set_zoom(12)
+		self.map_widget.add_left_click_map_command(self.on_map_click)
+		self.marker = self.map_widget.set_marker(50.0614, 19.9366, text="Wybrana lokalizacja")
+
 		# Pasek statusu
 		self.status = ttk.Label(self, text="Gotowy", anchor="w")
 		self.status.pack(fill="x", padx=10, pady=(0, 10))
+
+	def on_map_click(self, coordinate_tuple):
+		lat, lon = coordinate_tuple
+		self.lat_entry.delete(0, "end")
+		self.lat_entry.insert(0, f"{lat:.4f}")
+		self.lon_entry.delete(0, "end")
+		self.lon_entry.insert(0, f"{lon:.4f}")
+		self.marker.set_position(lat, lon)
+		self.status.config(text=f"Wybrano z mapy: {lat:.4f}, {lon:.4f}")
 
 	def on_fetch(self):
 		# Walidacja parametrów (akceptuje przecinek jako separator dziesiętny)
@@ -97,6 +126,14 @@ class WeatherApp(tk.Tk):
 		self._fill_table(dataframe)
 		self.status.config(text=f"Pobrano {len(dataframe)} wierszy")
 		self.fetch_button.config(state="normal")
+		# Przesuń znacznik i mapę na aktualnie pobrane współrzędne
+		try:
+			latitude = float(self.lat_entry.get().replace(",", "."))
+			longitude = float(self.lon_entry.get().replace(",", "."))
+			self.marker.set_position(latitude, longitude)
+			self.map_widget.set_position(latitude, longitude)
+		except ValueError:
+			pass
 
 	def _fetch_failed(self, error_message):
 		self.status.config(text="Błąd pobierania")
